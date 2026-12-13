@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#ff3c00">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-title" content="Bets">
+<title>Bet journal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Ubuntu+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f5f7fa,#151923);--card:light-dark(#fff,#212536);--ink:light-dark(#1c2026,#f5f7fa);--mute:light-dark(#5f6b7d,#a5b3cf);--line:light-dark(#e2e7ef,#2d374d);--pitch:#ff3c00;--lime:#ff3c00;--win:light-dark(#38a35e,#4cc27a);--loss:light-dark(#e02d2d,#ff6b6b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Ubuntu Sans",system-ui,sans-serif;overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
+.num{font-family:"Ubuntu Sans",sans-serif;font-weight:500;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.pos{color:var(--win)}.neg{color:var(--loss)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<style>
+.app{position:relative;max-width:640px;height:100dvh;margin:0 auto;display:flex;flex-direction:column;background:var(--bg)}
+header{background:linear-gradient(90deg,#ff3c00,#ff5a1f);color:#fff;padding:calc(env(safe-area-inset-top) + 12px) 16px 0}
+.brand{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.brand h1{margin:0;font:600 21px/1.1 "Ubuntu Sans",sans-serif}
+.sync{font-size:13px;opacity:.75}
+.tabs{position:relative;display:grid;grid-template-columns:1fr 1fr;margin-top:10px}
+.tabs button{padding:12px 0 14px;font-weight:500;color:#fff;opacity:.6;transition:opacity .2s}
+.tabs button[aria-selected=true]{opacity:1}
+.ind{position:absolute;left:0;bottom:0;width:50%;height:4px;display:flex;justify-content:center;pointer-events:none}
+.ind::after{content:"";width:56px;height:4px;border-radius:4px 4px 0 0;background:#fff}
+.pager{flex:1;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+.pager::-webkit-scrollbar{display:none}
+.page{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;overflow-y:auto;padding:14px 16px calc(env(safe-area-inset-bottom) + 110px)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.sec{margin:22px 0 8px;font-weight:500;font-size:15px;color:var(--mute)}
+</style>
+<div class="app">
+<header>
+  <div class="brand"><h1>Bet journal</h1><span class="sync" id="sync">Indlæser…</span></div>
+  <div class="tabs" role="tablist">
+    <button role="tab" id="t0" aria-selected="true">Kalender</button>
+    <button role="tab" id="t1" aria-selected="false">Overall</button>
+    <div class="ind" id="ind"></div>
+  </div>
+</header>
+
+<style>
+.seg{display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px}
+.seg button{min-height:40px;border-radius:9px;font-weight:500;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--pitch);color:#fff}
+.nav{display:flex;align-items:center;justify-content:space-between;margin:14px 0 10px}
+.nav h2{margin:0;font:500 20px/1.2 "Ubuntu Sans",sans-serif;text-align:center;text-transform:capitalize}
+.nav button{width:44px;height:44px;border-radius:50%;background:var(--card);border:1px solid var(--line);font-size:20px}
+.bar{display:grid;grid-template-columns:1.7fr 1.15fr 1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.bar div{background:var(--card);padding:10px 10px 8px}
+.bar small{display:block;font-size:13px;white-space:nowrap;color:var(--mute)}
+.bar b{font-size:22px;line-height:1.1}
+.bar div:first-child b{font-size:23px;white-space:nowrap}
+.today{margin-left:auto;display:block;font-size:14px;color:var(--mute);text-decoration:underline;padding:6px 0;min-height:32px}
+/* month */
+.grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;margin-top:12px}
+.grid .h{font-size:13px;color:var(--mute);text-align:center;padding-bottom:2px}
+.cell{aspect-ratio:1/1.15;border-radius:9px;background:var(--card);border:1px solid var(--line);padding:4px 3px;display:flex;flex-direction:column;justify-content:space-between;text-align:left;overflow:hidden}
+.cell .d{font-size:13px;color:var(--mute);line-height:1}
+.cell .v{font-size:14px;line-height:1;text-align:center;white-space:nowrap}
+.cell.out{visibility:hidden}
+.cell.now{border:2px solid var(--lime)}
+.cell.wk{background:transparent;border-style:dashed}
+.cell .v{white-space:normal;line-height:1.1}
+/* rows */
+.rows{display:grid;gap:6px;margin-top:12px}
+.row{display:grid;grid-template-columns:4.6em minmax(0,1fr) 6.4em;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;text-align:left;min-height:44px}
+.row .lab{font-size:14px;font-weight:500}
+.row .lab small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.track{position:relative;height:10px;border-radius:5px;background:var(--bg)}
+.track i{position:absolute;top:0;bottom:0;border-radius:5px}
+.track::before{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--line)}
+.row .v{text-align:right;font-size:17px}
+.row.sel{border-color:var(--lime);box-shadow:inset 0 0 0 1px var(--lime)}
+/* year */
+.months{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+@media(min-width:520px){.months{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.mo{border-radius:12px;border:1px solid var(--line);background:var(--card);padding:10px;text-align:left;min-height:84px}
+.mo .n{font-size:14px;font-weight:500;text-transform:capitalize}
+.mo .v{font-size:22px;line-height:1.1;margin:4px 0 2px}
+.mo small{font-size:13px;color:var(--mute)}
+.addday{width:100%;margin-top:10px;min-height:48px;border-radius:12px;border:1.5px dashed var(--line);color:var(--mute);font-weight:500}
+.empty{color:var(--mute);text-align:center;padding:22px 8px;font-size:15px}
+.demo{font-size:13px;color:var(--mute);margin:10px 0 0}
+</style>
+<main class="pager" id="pager">
+<section class="page" id="p0" aria-labelledby="t0">
+  <div class="seg" id="seg">
+    <button data-v="day" aria-pressed="false">Dag</button>
+    <button data-v="week" aria-pressed="false">Uge</button>
+    <button data-v="month" aria-pressed="true">Måned</button>
+    <button data-v="year" aria-pressed="false">År</button>
+  </div>
+  <div class="nav"><button id="prev" aria-label="Forrige">‹</button><h2 id="ptitle"></h2><button id="next" aria-label="Næste">›</button></div>
+  <div class="bar" id="sbar"></div>
+  <button class="today" id="gotoday">Gå til i dag</button>
+  <div id="cal"></div>
+  <p class="demo" id="demo1" hidden></p>
+</section>
+
+<style>
+.hero{background:var(--pitch);color:#fff;border-radius:16px;padding:18px 16px}
+.hero small{opacity:.8;font-size:14px}
+.hero .big{font-size:52px;line-height:1;margin:6px 0 4px}
+.hero .big.pos,.hero .big.neg{color:#fff}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px}
+.tile small{display:block;font-size:13px;color:var(--mute)}
+.tile b{font-size:22px}
+#chart{display:block;width:100%;height:170px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.chips button{min-height:36px;padding:0 14px;border-radius:18px;border:1px solid var(--line);background:var(--card);font-size:14px;font-weight:500;color:var(--mute)}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.search{width:100%;min-height:44px;font-size:16px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);margin-bottom:8px}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+</style>
+<section class="page" id="p1" aria-labelledby="t1">
+  <div class="hero"><small id="since">Profit / loss i alt</small><div class="big num" id="tot">0 kr</div><small id="totsub"></small></div>
+  <div class="tiles" id="tiles"></div>
+  <div class="sec">Udvikling</div>
+  <div class="card"><svg id="chart" role="img" aria-label="Samlet profit over tid"></svg></div>
+  <div class="duo" style="margin-top:8px" id="bestworst"></div>
+  <div class="sec">Alle bets</div>
+  <div class="chips" id="filt">
+    <button data-f="all" aria-pressed="true">Alle</button><button data-f="pending" aria-pressed="false">Afventer</button><button data-f="won" aria-pressed="false">Vundet</button><button data-f="lost" aria-pressed="false">Tabt</button>
+  </div>
+  <div id="all"></div>
+  <p class="demo" id="demo2" hidden></p>
+</section>
+</main>
+
+<style>
+.bets{display:grid;gap:6px;margin-top:10px}
+.bet{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--line);border-radius:10px;padding:10px 12px;text-align:left;width:100%}
+.bet.won{border-left-color:var(--win)}.bet.lost{border-left-color:var(--loss)}.bet.pending{border-left-color:var(--lime)}
+.bet .e{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bet .m{font-size:13px;color:var(--mute);grid-column:1}
+.bet .p{grid-row:1/3;grid-column:2;align-self:center;text-align:right;font-size:19px}
+.bet .p small{display:block;font:500 12px "Ubuntu Sans",sans-serif;color:var(--mute)}
+.qs{grid-column:1/-1;display:flex;gap:6px;margin-top:6px}
+.qs span{flex:1;min-height:36px;display:grid;place-items:center;border-radius:8px;font-size:14px;font-weight:500;border:1px solid var(--line)}
+.qs .w{color:var(--win)}.qs .l{color:var(--loss)}
+.dayh{font-size:13px;color:var(--mute);margin:12px 0 0;text-transform:capitalize}
+.fab{position:absolute;right:18px;bottom:calc(env(safe-area-inset-bottom) + 22px);width:62px;height:62px;border-radius:50%;background:var(--pitch);color:#fff;font-size:34px;line-height:1;box-shadow:0 6px 18px rgb(0 0 0/.25);z-index:5}
+/* sheet */
+.veil{position:fixed;inset:0;background:rgb(0 0 0/.45);z-index:20;display:none}
+.veil.on{display:block}
+.sheet{position:fixed;left:50%;bottom:0;width:min(640px,100%);transform:translate(-50%,105%);transition:transform .25s ease;background:var(--card);border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));z-index:21;max-height:92dvh;overflow-y:auto}
+.sheet.on{transform:translate(-50%,0)}
+.sheet h3{margin:0 0 12px;font:500 21px "Ubuntu Sans",sans-serif}
+.f{display:grid;gap:10px}
+.f label{display:grid;gap:4px;font-size:14px;font-weight:500;color:var(--mute)}
+.f input,.f select,.f textarea{min-height:46px;font-size:16px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-weight:500}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.res{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.res button{min-height:44px;border-radius:10px;border:1px solid var(--line);font-weight:500;font-size:15px}
+.res button[aria-pressed=true]{background:#fff;color:#1c2026;border:2px solid #ff3c00}
+.preview{font-size:15px;color:var(--mute)}
+.acts{display:flex;gap:8px;margin-top:4px}
+.acts button{flex:1;min-height:50px;border-radius:12px;font-weight:500;font-size:16px}
+.save{background:var(--pitch);color:#fff}.save:hover{background:#cc3000}
+.cancel{border:1px solid var(--line)}
+.del{color:var(--loss);border:1px solid var(--loss);flex:0 0 auto!important;padding:0 14px}
+.del.arm{background:var(--loss);color:#fff}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:12px;display:none;gap:14px;align-items:center;z-index:30;font-size:15px;max-width:92vw}
+.toast.on{display:flex}
+.toast button{color:var(--lime);font-weight:700;min-height:36px}
+</style>
+<button class="fab" id="fab" aria-label="Tilføj bet">+</button>
+</div>
+
+<div class="veil" id="veil"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sh">
+  <h3 id="sh">Nyt bet</h3>
+  <form class="f" id="form">
+    <label>Dato<input type="date" id="fDate" required></label>
+    <div class="two">
+      <label>Odds<input id="fOdds" type="number" inputmode="decimal" step="0.01" min="1.01" required></label>
+      <label>Indsats (kr)<input id="fStake" type="number" inputmode="decimal" step="1" min="1" required></label>
+    </div>
+    <div>
+      <div style="font-size:14px;font-weight:500;color:var(--mute);margin-bottom:4px">Resultat</div>
+      <div class="res" id="fRes"><button type="button" data-r="pending">Afventer</button><button type="button" data-r="won">Vundet</button><button type="button" data-r="lost">Tabt</button></div>
+    </div>
+    <div class="preview" id="prev2"></div>
+    <div class="acts"><button type="button" class="del" id="del" hidden>Slet</button><button type="button" class="cancel" id="cancel">Annullér</button><button type="submit" class="save">Gem</button></div>
+  </form>
+</div>
+<div class="toast" id="toast"><span id="tmsg"></span><button id="tundo" hidden>Fortryd</button></div>
+
+<script>
+{
+const $=s=>document.getElementById(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const key=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
+const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const MON=['januar','februar','marts','april','maj','juni','juli','august','september','oktober','november','december'];
+const WD=['Ma','Ti','On','To','Fr','Lø','Sø'];
+const WDL=['mandag','tirsdag','onsdag','torsdag','fredag','lørdag','søndag'];
+const wdi=d=>(d.getDay()+6)%7;
+const wStart=d=>addD(d,-wdi(d));
+const isoWeek=d=>{const t=new Date(d.getFullYear(),d.getMonth(),d.getDate()+3-wdi(d));const w1=new Date(t.getFullYear(),0,4);return 1+Math.round(((t-w1)/864e5-3+wdi(w1))/7)};
+const nf=new Intl.NumberFormat('da-DK',{maximumFractionDigits:2});
+const nf0=new Intl.NumberFormat('da-DK',{maximumFractionDigits:0});
+const kr=n=>(n>0.004?'+':n<-0.004?'−':'')+nf.format(Math.abs(Math.round(n*100)/100))+' kr';
+const short=n=>{const a=Math.abs(n),s=n>0.004?'+':n<-0.004?'−':'';return s+(a>=1000?nf.format(Math.round(a/100)/10)+'k':nf0.format(a))};
+const cls=n=>n>0.004?'pos':n<-0.004?'neg':'';
+const pct=x=>x==null?'–':nf0.format(x*100)+'%';
+const pl=b=>b.result==='won'?b.stake*(b.odds-1):b.result==='lost'?-b.stake:0;
+const RES={pending:'Afventer',won:'Vundet',lost:'Tabt',void:'Void'};
+function stats(list){let w=0,l=0,v=0,p=0,st=0,od=0,pend=0;for(const b of list){if(b.result==='pending'){pend++;continue}p+=pl(b);if(b.result==='void'){v++;continue}st+=b.stake;od+=b.odds;b.result==='won'?w++:l++}return{w,l,v,pend,n:w+l+v,pl:p,staked:st,wr:w+l?w/(w+l):null,roi:st?p/st:null,odds:w+l?od/(w+l):null}}
+
+/* ---------- data ---------- */
+const LS='betjournal.v1';
+let bets=[],demo=false,db=null,col=null,ready=false;const unsynced=new Set();
+try{bets=JSON.parse(localStorage.getItem(LS)||'[]')}catch(e){bets=[]}
+if(!Array.isArray(bets))bets=[];
+function cache(){if(demo)return;try{localStorage.setItem(LS,JSON.stringify(bets))}catch(e){}}
+function setSync(m){$('sync').textContent='Gemt på telefonen'}
+function write(b){if(db&&ready){db.doc(col+'/'+b.id).set(b).catch(()=>toast('Kunne ikke gemme – prøv igen'))}else unsynced.add(b.id)}
+function remove(id){if(db&&ready){db.doc(col+'/'+id).delete().catch(()=>toast('Kunne ikke slette – prøv igen'))}else unsynced.delete(id)}
+async function connect(){
+  if(!window.claude||!window.claude.use){setSync('local');return}
+  setSync('wait');
+  try{db=await window.claude.use('db')}catch(e){db=null}
+  if(!db){setSync('local');return}
+  let path='bets';
+  try{const u=await window.claude.use('user');const id=u&&await u.id();if(id)path='data/users/'+id+'/bets'}catch(e){}
+  col=path;
+  const timer=setTimeout(()=>setSync('local'),10000);
+  db.collection(path).onSnapshot(snap=>{
+    clearTimeout(timer);
+    const fromCache=snap.metadata&&snap.metadata.fromCache;
+    const remote=snap.docs.map(d=>Object.assign({},d.data(),{id:d.id}));
+    if(!ready&&!fromCache){
+      ready=true;const ids=new Set(remote.map(b=>b.id));
+      const up=demo?[]:bets.filter(b=>!ids.has(b.id)&&(remote.length===0||unsynced.has(b.id)));
+      up.forEach(b=>{remote.push(b);db.doc(col+'/'+b.id).set(b).catch(()=>{})});unsynced.clear();
+    }
+    if(remote.length){bets=remote;demo=false}else if(ready&&!demo)bets=[];
+    cache();setSync('db');render();
+  },()=>{clearTimeout(timer);setSync('local')});
+}
+
+/* ---------- state ---------- */
+let view='month',cur=today(),filt='all';
+try{const v=localStorage.getItem('betjournal.view');if(['day','week','month','year'].includes(v))view=v}catch(e){}
+const inR=(b,a,z)=>b.date>=a&&b.date<=z;
+function range(){
+  if(view==='day')return[key(cur),key(cur)];
+  if(view==='week'){const s=wStart(cur);return[key(s),key(addD(s,6))]}
+  if(view==='month')return[key(new Date(cur.getFullYear(),cur.getMonth(),1)),key(new Date(cur.getFullYear(),cur.getMonth()+1,0))];
+  return[cur.getFullYear()+'-01-01',cur.getFullYear()+'-12-31']}
+function title(){
+  if(view==='day')return WDL[wdi(cur)]+' '+cur.getDate()+'. '+MON[cur.getMonth()];
+  if(view==='week'){const s=wStart(cur),e=addD(s,6);return'Uge '+isoWeek(cur)+' · '+s.getDate()+'.'+(s.getMonth()!==e.getMonth()?' '+MON[s.getMonth()].slice(0,3):'')+'–'+e.getDate()+'. '+MON[e.getMonth()].slice(0,3)}
+  if(view==='month')return MON[cur.getMonth()]+' '+cur.getFullYear();
+  return String(cur.getFullYear())}
+function step(n){
+  if(view==='day')cur=addD(cur,n);else if(view==='week')cur=addD(cur,7*n);
+  else if(view==='month')cur=new Date(cur.getFullYear(),cur.getMonth()+n,1);else cur=new Date(cur.getFullYear()+n,0,1);render()}
+function setView(v,d){view=v;if(d)cur=d;try{localStorage.setItem('betjournal.view',v)}catch(e){}render();$('p0').scrollTo({top:0})}
+
+/* ---------- render ---------- */
+function betHTML(b){const p=pl(b);return`<div role="button" tabindex="0" class="bet ${b.result}" data-id="${esc(b.id)}">
+<div class="e">Odds ${nf.format(b.odds)}</div><div class="p num ${cls(p)}">${b.result==='pending'?'<span style="color:var(--mute)">'+nf.format(b.stake)+' kr</span>':b.result==='void'?'0 kr':kr(p)}<small>${RES[b.result]}</small></div>
+<div class="m">Indsats ${nf.format(b.stake)} kr${b.result==='pending'?' · mulig gevinst '+kr(b.stake*(b.odds-1)):''}</div>
+${b.result==='pending'?`<div class="qs"><span class="w" data-q="won">Vundet</span><span class="l" data-q="lost">Tabt</span></div>`:''}</div>`}
+const sortB=l=>l.slice().sort((a,b)=>b.date.localeCompare(a.date)||(b.ts||0)-(a.ts||0));
+function listHTML(l,groupDays){if(!l.length)return'<div class="empty">Ingen bets her endnu.</div>';
+  if(!groupDays)return'<div class="bets">'+sortB(l).map(betHTML).join('')+'</div>';
+  let out='',last='';for(const b of sortB(l)){if(b.date!==last){last=b.date;const d=parse(b.date);out+=(out?'</div>':'')+`<div class="dayh">${WDL[wdi(d)]} ${d.getDate()}. ${MON[d.getMonth()]}</div><div class="bets" style="margin-top:4px">`}out+=betHTML(b)}return out+'</div>'}
+function track(v,max){const w=max?Math.min(50,Math.abs(v)/max*50):0;return`<div class="track"><i style="${v>=0?'left:50%':'right:50%'};width:${w}%;background:var(${v>=0?'--win':'--loss'})"></i></div>`}
+function heat(v,max){if(Math.abs(v)<.005)return'';const a=Math.round(14+46*Math.min(1,Math.abs(v)/(max||1)));return`background:color-mix(in srgb,var(${v>0?'--win':'--loss'}) ${a}%,var(--card));border-color:transparent`}
+
+function renderCal(){
+  document.querySelectorAll('#seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));
+  $('ptitle').textContent=title();
+  const[a,z]=range(),inP=bets.filter(b=>inR(b,a,z)),s=stats(inP);
+  $('sbar').innerHTML=`<div><small>Profit / loss</small><b class="num ${cls(s.pl)}">${kr(s.pl)}</b></div><div><small>Win rate</small><b class="num">${pct(s.wr)}</b></div><div><small>Bets</small><b class="num">${s.w}–${s.l}</b></div><div><small>ROI</small><b class="num ${cls(s.roi||0)}">${s.roi==null?'–':(s.roi>0?'+':'')+pct(s.roi)}</b></div>`;
+  const byDay={};for(const b of bets){(byDay[b.date]=byDay[b.date]||[]).push(b)}
+  const dpl=k=>byDay[k]?stats(byDay[k]).pl:0;
+  const tk=key(today());let h='';
+  if(view==='month'){
+    const y=cur.getFullYear(),m=cur.getMonth(),first=new Date(y,m,1),start=wStart(first),last=new Date(y,m+1,0);
+    let max=0;for(let d=1;d<=last.getDate();d++)max=Math.max(max,Math.abs(dpl(key(new Date(y,m,d)))));
+    h='<div class="grid">'+WD.map(w=>`<div class="h">${w}</div>`).join('')+'<div class="h">Uge</div>';
+    for(let ws=start;ws<=last;ws=addD(ws,7)){let wsum=0,any=false;
+      for(let i=0;i<7;i++){const d=addD(ws,i),k=key(d),inM=d.getMonth()===m,v=dpl(k);if(inM){wsum+=v;if(byDay[k])any=true}
+        h+=inM?`<button class="cell${k===tk?' now':''}" data-day="${k}" style="${heat(v,max)}" aria-label="${d.getDate()}. ${MON[m]}: ${byDay[k]?kr(v):'ingen bets'}"><span class="d">${d.getDate()}</span><span class="v num ${byDay[k]?'':'mute'}">${byDay[k]?(byDay[k].every(b=>b.result==='pending')?'<span style="color:var(--mute)">•</span>':short(v)):''}</span></button>`:'<div class="cell out"></div>'}
+      h+=`<button class="cell wk" data-week="${key(ws)}"><span class="d">${isoWeek(ws)}</span><span class="v num ${cls(wsum)}">${any?short(wsum)+' kr':''}</span></button>`}
+    h+='</div>';
+  }else if(view==='week'){
+    const s0=wStart(cur);const vals=[...Array(7)].map((_,i)=>dpl(key(addD(s0,i))));const max=Math.max(...vals.map(Math.abs));
+    h='<div class="rows">'+vals.map((v,i)=>{const d=addD(s0,i),k=key(d),n=(byDay[k]||[]).length;return`<button class="row${k===tk?' sel':''}" data-day="${k}"><span class="lab">${WD[i]} ${d.getDate()}.<small>${n} bet${n===1?'':'s'}</small></span>${track(v,max)}<span class="v num ${cls(v)}">${n?short(v)+' kr':'–'}</span></button>`}).join('')+'</div>';
+    const wk=[...Array(8)].map((_,i)=>{const ws=addD(s0,-7*(7-i));const l=bets.filter(b=>inR(b,key(ws),key(addD(ws,6))));return{ws,l,v:stats(l).pl}});const wm=Math.max(...wk.map(w=>Math.abs(w.v)));
+    h+='<div class="sec">Seneste 8 uger</div><div class="rows" style="margin-top:0">'+wk.map(w=>`<button class="row${key(w.ws)===key(s0)?' sel':''}" data-week="${key(w.ws)}"><span class="lab">Uge ${isoWeek(w.ws)}<small>${w.l.length} bets</small></span>${track(w.v,wm)}<span class="v num ${cls(w.v)}">${w.l.length?short(w.v)+' kr':'–'}</span></button>`).join('')+'</div>';
+    h+='<div class="sec">Bets i ugen</div>'+listHTML(inP,true);
+  }else if(view==='day'){
+    h=listHTML(inP,false)+`<button class="addday" id="addday">+ Tilføj bet ${key(cur)===tk?'i dag':'på denne dag'}</button>`;
+  }else{
+    const y=cur.getFullYear();const ms=MON.map((n,i)=>{const l=bets.filter(b=>b.date.startsWith(y+'-'+pad(i+1)));return{n,i,l,s:stats(l)}});const max=Math.max(...ms.map(m=>Math.abs(m.s.pl)));
+    h='<div class="months">'+ms.map(m=>`<button class="mo" data-month="${m.i}" style="${heat(m.s.pl,max)}"><div class="n">${m.n}</div><div class="v num ${m.l.length?cls(m.s.pl):''}">${m.l.length?short(m.s.pl)+' kr':'–'}</div><small>${m.l.length?m.l.length+' bets · '+pct(m.s.wr):'Ingen bets'}</small></button>`).join('')+'</div>';
+  }
+  $('cal').innerHTML=h;
+  const onNow=view==='day'?key(cur)===tk:view==='week'?key(wStart(cur))===key(wStart(today())):view==='month'?cur.getMonth()===today().getMonth()&&cur.getFullYear()===today().getFullYear():cur.getFullYear()===today().getFullYear();
+  $('gotoday').style.visibility=onNow?'hidden':'visible';
+}
+
+function renderAll(){
+  const s=stats(bets),settled=bets.filter(b=>b.result!=='pending').sort((a,b)=>a.date.localeCompare(b.date)||(a.ts||0)-(b.ts||0));
+  $('tot').textContent=kr(s.pl);$('tot').className='big num '+cls(s.pl);
+  $('since').textContent=settled.length?'Profit / loss siden '+parse(settled[0].date).getDate()+'. '+MON[parse(settled[0].date).getMonth()]+' '+parse(settled[0].date).getFullYear():'Profit / loss i alt';
+  $('totsub').textContent=s.n+' afgjorte bets · '+nf0.format(s.staked)+' kr sat';
+  const t=[['Win rate',pct(s.wr),''],['ROI',s.roi==null?'–':(s.roi>0?'+':'')+pct(s.roi),cls(s.roi||0)],['Vundet–tabt',s.w+'–'+s.l,''],['Snit-odds',s.odds?nf.format(Math.round(s.odds*100)/100):'–',''],['Snit-indsats',s.w+s.l?nf0.format(s.staked/(s.w+s.l))+' kr':'–',''],['Afventer',String(s.pend),'']];
+  $('tiles').innerHTML=t.map(x=>`<div class="tile"><small>${x[0]}</small><b class="num ${x[2]}">${x[1]}</b></div>`).join('');
+  const days={};for(const b of settled)days[b.date]=(days[b.date]||0)+pl(b);
+  const dk=Object.keys(days);let best=null,worst=null;for(const k of dk){if(!best||days[k]>days[best])best=k;if(!worst||days[k]<days[worst])worst=k}
+  const dl=k=>{const d=parse(k);return d.getDate()+'. '+MON[d.getMonth()].slice(0,3)+' '+d.getFullYear()};
+  $('bestworst').innerHTML=`<div class="tile"><small>Bedste dag</small><b class="num pos">${best?kr(days[best]):'–'}</b><small>${best?dl(best):''}</small></div><div class="tile"><small>Værste dag</small><b class="num neg">${worst?kr(days[worst]):'–'}</b><small>${worst?dl(worst):''}</small></div>`;
+  const l=bets.filter(b=>filt==='all'||b.result===filt);
+  $('all').innerHTML=listHTML(l,true);
+  drawChart();
+}
+function drawChart(){
+  const svg=$('chart'),W=svg.clientWidth||320,H=170,P=8;
+  const settled=bets.filter(b=>b.result!=='pending').sort((a,b)=>a.date.localeCompare(b.date)||(a.ts||0)-(b.ts||0));
+  if(settled.length<2){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="currentColor" opacity=".6" font-size="14">Grafen vises, når du har 2+ afgjorte bets</text>`;return}
+  let c=0;const pts=[0,...settled.map(b=>c+=pl(b))];
+  const mn=Math.min(0,...pts),mx=Math.max(0,...pts),sy=v=>P+(H-2*P-16)*(1-(v-mn)/((mx-mn)||1)),sx=i=>P+(W-2*P)*i/(pts.length-1);
+  const line=pts.map((v,i)=>(i?'L':'M')+sx(i).toFixed(1)+' '+sy(v).toFixed(1)).join('');
+  const end=pts[pts.length-1],col=end>=0?'var(--win)':'var(--loss)';
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  svg.innerHTML=`<line x1="${P}" x2="${W-P}" y1="${sy(0)}" y2="${sy(0)}" stroke="var(--line)" stroke-dasharray="4 4"/>
+<path d="${line}L${sx(pts.length-1)} ${sy(0)}L${sx(0)} ${sy(0)}Z" fill="${col}" opacity=".12"/>
+<path d="${line}" fill="none" stroke="${col}" stroke-width="2.5" stroke-linejoin="round"/>
+<circle cx="${sx(pts.length-1)}" cy="${sy(end)}" r="4.5" fill="${col}"/>
+<text x="${P}" y="${H-2}" font-size="13" fill="currentColor" opacity=".6">${esc(dlShort(settled[0].date))}</text>
+<text x="${W-P}" y="${H-2}" font-size="13" text-anchor="end" fill="currentColor" opacity=".6">${esc(dlShort(settled[settled.length-1].date))}</text>`;
+}
+const dlShort=k=>{const d=parse(k);return d.getDate()+'. '+MON[d.getMonth()].slice(0,3)};
+function render(){renderCal();renderAll();$('demo1').hidden=$('demo2').hidden=!demo}
+
+/* ---------- sheet ---------- */
+let editId=null,res='pending';
+function setRes(r){res=r;document.querySelectorAll('#fRes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===r));preview()}
+function preview(){const o=+$('fOdds').value,s=+$('fStake').value;$('prev2').textContent=o>1&&s>0?'Mulig gevinst: '+kr(s*(o-1))+' · udbetaling '+nf.format(Math.round(s*o*100)/100)+' kr':''}
+function openSheet(b,date){
+  editId=b?b.id:null;$('sh').textContent=b?'Redigér bet':'Nyt bet';
+  $('fDate').value=b?b.date:(date||key(view==='day'?cur:today()));
+  $('fOdds').value=b?b.odds:'';$('fStake').value=b?b.stake:'';
+  setRes(b&&b.result!=='void'?b.result:'pending');$('del').hidden=!b;$('del').classList.remove('arm');$('del').textContent='Slet';
+  $('veil').classList.add('on');$('sheet').classList.add('on');setTimeout(()=>$('fOdds').focus({preventScroll:true}),260)}
+function closeSheet(){$('veil').classList.remove('on');$('sheet').classList.remove('on')}
+function clearDemo(){if(demo){bets=[];demo=false}}
+function upsert(b){clearDemo();const i=bets.findIndex(x=>x.id===b.id);i>=0?bets[i]=b:bets.push(b);cache();write(b);render()}
+$('form').addEventListener('submit',e=>{e.preventDefault();
+  const odds=+String($('fOdds').value).replace(',','.'),stake=+$('fStake').value;if(!(odds>1)||!(stake>0)||!$('fDate').value)return;
+  const old=editId&&bets.find(x=>x.id===editId);
+  const b=Object.assign({},old&&!demo?old:{},{id:old&&!demo?old.id:'b'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),date:$('fDate').value,odds,stake,result:res,ts:old&&!demo?old.ts:Date.now()});
+  upsert(b);closeSheet();toast(old?'Bet opdateret':'Bet gemt')});
+$('fRes').addEventListener('click',e=>{const r=e.target.closest('button');if(r)setRes(r.dataset.r)});
+$('fOdds').addEventListener('input',preview);$('fStake').addEventListener('input',preview);
+$('cancel').onclick=closeSheet;$('veil').onclick=closeSheet;
+$('del').onclick=()=>{const d=$('del');if(!d.classList.contains('arm')){d.classList.add('arm');d.textContent='Bekræft';return}
+  const b=bets.find(x=>x.id===editId);if(!b)return;closeSheet();
+  if(demo){bets=bets.filter(x=>x.id!==b.id);render();return}
+  bets=bets.filter(x=>x.id!==b.id);cache();remove(b.id);render();toast('Bet slettet',()=>upsert(b))};
+
+let tt;function toast(m,undo){$('tmsg').textContent=m;$('tundo').hidden=!undo;$('tundo').onclick=()=>{undo();$('toast').classList.remove('on')};$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),undo?5000:2200)}
+
+/* ---------- events ---------- */
+$('seg').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setView(b.dataset.v)});
+$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
+$('gotoday').onclick=()=>{cur=today();render()};
+$('fab').onclick=()=>openSheet(null);
+function onBetClick(e){
+  const qb=e.target.closest('[data-q]'),card=e.target.closest('.bet');
+  if(card){const b=bets.find(x=>x.id===card.dataset.id);if(!b)return;
+    if(qb){const nb=Object.assign({},b,{result:qb.dataset.q});if(demo){Object.assign(b,nb);render();return}upsert(nb);toast('Markeret som '+RES[nb.result].toLowerCase());return}
+    openSheet(b);return}
+  const day=e.target.closest('[data-day]');if(day){setView('day',parse(day.dataset.day));return}
+  const wk=e.target.closest('[data-week]');if(wk){setView('week',parse(wk.dataset.week));return}
+  const mo=e.target.closest('[data-month]');if(mo){setView('month',new Date(cur.getFullYear(),+mo.dataset.month,1));return}
+  if(e.target.id==='addday')openSheet(null,key(cur));
+}
+$('cal').addEventListener('click',onBetClick);$('all').addEventListener('click',onBetClick);
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList&&e.target.classList.contains('bet'))onBetClick({target:e.target})});
+$('filt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;filt=b.dataset.f;document.querySelectorAll('#filt button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderAll()});
+
+/* ---------- swipe pager ---------- */
+const pager=$('pager'),ind=$('ind');let page=0;
+function goPage(i){pager.scrollTo({left:i*pager.clientWidth,behavior:'smooth'})}
+$('t0').onclick=()=>goPage(0);$('t1').onclick=()=>goPage(1);
+pager.addEventListener('scroll',()=>{const r=pager.scrollLeft/pager.clientWidth;ind.style.transform=`translateX(${Math.max(0,Math.min(1,r))*100}%)`;const p=Math.round(r);if(p!==page){page=p;$('t0').setAttribute('aria-selected',p===0);$('t1').setAttribute('aria-selected',p===1);if(p===1)drawChart()}},{passive:true});
+document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||$('sheet').classList.contains('on'))return;if(e.key==='ArrowRight')goPage(1);if(e.key==='ArrowLeft')goPage(0);if(e.key==='Escape')closeSheet()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('sheet').classList.contains('on'))closeSheet()});
+const ro=new ResizeObserver(()=>{drawChart();pager.scrollLeft=page*pager.clientWidth});ro.observe($('chart'));
+
+render();setSync('local');
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
